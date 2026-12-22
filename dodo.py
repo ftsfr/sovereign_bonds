@@ -98,7 +98,6 @@ def task_pull():
         "file_dep": ["src/pull_bbg_embi.py"],
         "targets": [
             DATA_DIR / "embi_total_return.parquet",
-            DATA_DIR / "embi_spreads.parquet",
             DATA_DIR / "embi_country.parquet",
         ],
         "verbosity": 2,
@@ -113,13 +112,11 @@ def task_calc():
         "file_dep": [
             "src/calc_embi_returns.py",
             DATA_DIR / "embi_total_return.parquet",
-            DATA_DIR / "embi_spreads.parquet",
             DATA_DIR / "embi_country.parquet",
         ],
         "targets": [
             DATA_DIR / "embi_returns.parquet",
             DATA_DIR / "embi_country_returns.parquet",
-            DATA_DIR / "embi_spreads_clean.parquet",
         ],
         "verbosity": 2,
         "task_dep": ["pull"],

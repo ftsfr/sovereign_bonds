@@ -1,6 +1,6 @@
 [project]
 name = "JP Morgan EMBI Sovereign Bond Returns"
-description = "Emerging market sovereign bond returns from JP Morgan EMBI indices"
+description = "Daily returns of JP Morgan EMBI (sovereign) and CEMBI (corporate) emerging market bond indices"
 contributors = [
     "Jeremy Bejarano",
 ]
@@ -17,12 +17,12 @@ build = "doit"
 [notebooks.summary_embi_returns]
 name = "summary_embi_returns"
 description = "Summary statistics and visualization of EMBI returns"
-path = "_output/summary_embi_returns.ipynb"
+path = "_output/summary_embi_returns_ipynb.ipynb"
 publishable = true
 
 [dataframes.ftsfr_embi_returns]
 name = "ftsfr_embi_returns"
-description = "Daily returns for JP Morgan EMBI emerging market bond indices"
+description = "Daily returns, as decimals, of JP Morgan EMBI sovereign indices (2 aggregates, 8 countries) and the CEMBI corporate index"
 sources = [
     "Bloomberg JP Morgan EMBI",
 ]
@@ -50,15 +50,16 @@ tags = [
 access_types = [
     "Bloomberg Terminal",
 ]
-license = "Bloomberg"
-restrictions = "No"
+license = "Licensed: Bloomberg Terminal subscription; index data owned by JP Morgan"
+restrictions = "Yes: licensed data, not to be redistributed"
 pull_method = "Pulled from Bloomberg via xbbg"
 path = "./_data/ftsfr_embi_returns.parquet"
 date_col = "ds"
 docs = """
 ## JP Morgan EMBI Returns
 
-Daily returns for emerging market sovereign bond indices.
+Daily returns of JP Morgan's US dollar emerging market bond indices: sovereign (EMBI) and
+corporate (CEMBI).
 
 ### Columns
 
@@ -66,22 +67,26 @@ Daily returns for emerging market sovereign bond indices.
 |--------|-------------|
 | unique_id | Index identifier (e.g., EMBI_Global, EMBI_Brazil) |
 | ds | Date |
-| y | Daily return (percentage) |
+| y | Daily return, as a decimal (0.01 is 1%) |
 
 ### Methodology
 
-Returns are calculated from total return index levels:
+$$
+r_t = P_t / P_{t-1} - 1
+$$
 
-$$
-r_t = (P_t / P_{t-1} - 1) \\times 100
-$$
+$P_{t-1}$ is the previous quote of the same series, so the first return after days without a
+quote covers more than one day. Nothing is filled, and a series ends with its last quote.
+
+These are index returns, an input to but not a replication of the portfolios of Borri and
+Verdelhan (2011) or the six sovereign portfolios in He, Kelly and Manela (2017). Most
+tickers still have to be confirmed on a terminal: see the README.
 
 ### Aggregate Indices
 
-- EMBI_Global: JP Morgan EMBI Global Total Return
+- EMBI_Global: JP Morgan EMBI Global
 - EMBI_Global_Diversified: JP Morgan EMBI Global Diversified
-- GBI_EM_Composite: Local currency EM bonds
-- CEMBI_Corporate: EM corporate bonds
+- CEMBI_Corporate: JP Morgan CEMBI, corporate bonds
 
 ### Country Indices
 
@@ -93,8 +98,8 @@ Bloomberg JP Morgan EMBI index data
 """
 
 [charts.embi_cumulative_returns]
-name = "EMBI Sovereign Bond Cumulative Returns"
-description = "Cumulative returns showing growth of $1 invested in emerging market sovereign bonds"
+name = "JP Morgan EMBI and CEMBI Cumulative Returns"
+description = "Cumulative returns showing growth of $1 invested in emerging market bond indices"
 dataframe = "ftsfr_embi_returns"
 path = "./_output/embi_cumulative_returns.html"
 tags = [
@@ -104,21 +109,20 @@ tags = [
     "cumulative returns",
 ]
 docs = """
-## EMBI Sovereign Bond Cumulative Returns
+## JP Morgan EMBI and CEMBI Cumulative Returns
 
-Cumulative returns showing growth of $1 invested in JP Morgan EMBI emerging market bond indices.
+Cumulative returns showing growth of $1 invested in each JP Morgan emerging market bond index at its first quote.
 
 ### Indices
 
-- EMBI_Global: JP Morgan EMBI Global Total Return
+- EMBI_Global: JP Morgan EMBI Global
 - EMBI_Global_Diversified: JP Morgan EMBI Global Diversified
-- GBI_EM_Composite: Local currency EM bonds
-- CEMBI_Corporate: EM corporate bonds
+- CEMBI_Corporate: JP Morgan CEMBI, corporate bonds
 - Country indices: Brazil, Mexico, Russia, Turkey, South Africa, Indonesia, Colombia, China
 
 ### Calculation
 
-Cumulative return = Product of (1 + daily return) over time
+Cumulative return = Product of (1 + daily return) over time, with the daily return as a decimal
 
 ### Data Source
 

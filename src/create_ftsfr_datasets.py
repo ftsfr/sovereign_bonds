@@ -2,7 +2,7 @@
 Create FTSFR standardized datasets for JP Morgan EMBI returns.
 
 Outputs:
-- ftsfr_embi_returns.parquet: Daily EMBI returns for aggregate and country indices
+- ftsfr_embi_returns.parquet: Daily returns (decimal) for aggregate and country indices
 """
 
 import sys

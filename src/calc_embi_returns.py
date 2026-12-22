@@ -1,8 +1,8 @@
 """
 Calculate returns from JP Morgan EMBI indices.
 
-This module computes daily returns from EMBI total return index levels
-for emerging market sovereign bond analysis.
+This module computes returns, as decimals, from the index levels. Each return runs from
+one quote of a series to its next quote, so nothing is filled.
 
 Data Sources:
     - Bloomberg JP Morgan EMBI indices
@@ -14,7 +14,6 @@ from pathlib import Path
 sys.path.insert(0, "./src")
 
 import pandas as pd
-import numpy as np
 
 import chartbook
 import pull_bbg_embi
@@ -25,15 +24,8 @@ DATA_DIR = BASE_DIR / "_data"
 # Mapping from Bloomberg tickers to friendly names
 TOTAL_RETURN_MAPPING = {
     "JPEIGLBL": "EMBI_Global",
-    "JPEIDIV": "EMBI_Global_Diversified",
-    "JPGCCOMP": "GBI_EM_Composite",
+    "JPEIDIVR": "EMBI_Global_Diversified",
     "JPMCEMBI": "CEMBI_Corporate",
-}
-
-SPREAD_MAPPING = {
-    "JPEMSOSD": "EMBI_Global_Spread",
-    "JPEIDIVS": "EMBI_Global_Div_Spread",
-    "JPMCEMSP": "CEMBI_Spread",
 }
 
 COUNTRY_MAPPING = {
@@ -63,6 +55,11 @@ def prepare_data(df, mapping):
     -------
     pd.DataFrame
         DataFrame with cleaned column names
+
+    Raises
+    ------
+    ValueError
+        If a ticker in the mapping has no column or no data
     """
     # Set Date as index
     df = df.set_index("index") if "index" in df.columns else df
@@ -76,12 +73,22 @@ def prepare_data(df, mapping):
                 new_cols[col] = mapping[ticker]
     df = df.rename(columns=new_cols)
 
+    missing = [
+        ticker for ticker, name in mapping.items()
+        if name not in df.columns or df[name].isna().all()
+    ]
+    if missing:
+        raise ValueError(f"No data in the pulled files for: {', '.join(missing)}")
+
     return df
 
 
 def compute_returns(index_df):
     """
-    Compute daily returns from total return index levels.
+    Compute returns from index levels, each series on its own observed days.
+
+    A series has no return on a day without a quote. The first quote after a gap gives the
+    return since the last quote, over more than one day. Nothing follows the last quote.
 
     Parameters
     ----------
@@ -91,10 +98,14 @@ def compute_returns(index_df):
     Returns
     -------
     pd.DataFrame
-        DataFrame with daily returns (percentage)
+        DataFrame with returns (decimal, 0.01 is 1%)
     """
-    # Calculate daily returns as percentage change
-    returns_df = index_df.pct_change() * 100
+    returns_df = pd.DataFrame(
+        {
+            col: index_df[col].dropna().pct_change(fill_method=None)
+            for col in index_df.columns
+        }
+    ).reindex(index_df.index)
 
     # Remove first row (NaN from pct_change)
     returns_df = returns_df.iloc[1:]
@@ -119,7 +130,6 @@ def calculate_embi_returns(end_date=None, data_dir=DATA_DIR):
         Dictionary with DataFrames:
         - 'returns': Daily returns for aggregate indices
         - 'country_returns': Daily returns for country indices
-        - 'spreads': Spread levels
     """
     data_dir = Path(data_dir)
 
@@ -127,19 +137,16 @@ def calculate_embi_returns(end_date=None, data_dir=DATA_DIR):
 
     # Load data
     total_return_df = pull_bbg_embi.load_embi_total_return(data_dir=data_dir)
-    spreads_df = pull_bbg_embi.load_embi_spreads(data_dir=data_dir)
     country_df = pull_bbg_embi.load_embi_country(data_dir=data_dir)
 
     # Prepare data
     total_return_df = prepare_data(total_return_df, TOTAL_RETURN_MAPPING)
-    spreads_df = prepare_data(spreads_df, SPREAD_MAPPING)
     country_df = prepare_data(country_df, COUNTRY_MAPPING)
 
     # Filter by end date if specified
     if end_date:
         date = pd.Timestamp(end_date).date()
         total_return_df = total_return_df.loc[:date]
-        spreads_df = spreads_df.loc[:date]
         country_df = country_df.loc[:date]
 
     # Compute returns
@@ -152,7 +159,6 @@ def calculate_embi_returns(end_date=None, data_dir=DATA_DIR):
     return {
         "returns": returns_df,
         "country_returns": country_returns_df,
-        "spreads": spreads_df,
     }
 
 
@@ -178,9 +184,6 @@ def main():
 
     results["country_returns"].to_parquet(DATA_DIR / "embi_country_returns.parquet")
     print(">> Saved embi_country_returns.parquet")
-
-    results["spreads"].to_parquet(DATA_DIR / "embi_spreads_clean.parquet")
-    print(">> Saved embi_spreads_clean.parquet")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Generate interactive HTML chart for Sovereign Bonds (EMBI) Returns."""
+"""Generate interactive HTML chart for JP Morgan EMBI and CEMBI returns."""
 
 import pandas as pd
 import plotly.express as px
@@ -16,7 +16,7 @@ def generate_embi_cumulative_returns_chart():
     # Load EMBI returns data
     df = pd.read_parquet(DATA_DIR / "ftsfr_embi_returns.parquet")
 
-    # Calculate cumulative returns
+    # Calculate cumulative returns (y is a decimal return)
     df = df.sort_values(['unique_id', 'ds'])
     df['cumulative'] = df.groupby('unique_id')['y'].transform(
         lambda x: (1 + x).cumprod()
@@ -28,7 +28,7 @@ def generate_embi_cumulative_returns_chart():
         x="ds",
         y="cumulative",
         color="unique_id",
-        title="EMBI Sovereign Bond Cumulative Returns",
+        title="JP Morgan EMBI and CEMBI Cumulative Returns",
         labels={
             "ds": "Date",
             "cumulative": "Cumulative Return (Growth of $1)",
