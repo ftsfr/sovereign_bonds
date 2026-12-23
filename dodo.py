@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import chartbook
+from doit.tools import run_once
 
 sys.path.insert(1, "./src/")
 
@@ -30,6 +31,10 @@ def _check_bloomberg_terminal():
         return True  # Pull enabled, no prompt
 
     # Interactive prompt
+    # Nobody to answer (a script, CI): use the data on disk
+    if not sys.stdin.isatty():
+        print("Skipping Bloomberg pull, using existing data...")
+        return False
     response = input("Bloomberg terminal open? [y/N/quit]: ").lower().strip()
     if response in ('n', 'no', 'q', 'quit'):
         raise SystemExit("Exiting.")
@@ -80,6 +85,8 @@ def task_config():
     return {
         "actions": [create_dirs],
         "targets": [DATA_DIR, OUTPUT_DIR],
+        # doit cannot fingerprint a folder, so without this the task would run every time.
+        "uptodate": [run_once],
         "verbosity": 2,
     }
 

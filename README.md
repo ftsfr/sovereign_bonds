@@ -80,20 +80,22 @@ On the terminal, check the name, that it is a total return index, whether it is 
 ## Requirements
 
 - Bloomberg Terminal running
-- Python 3.10 to 3.12
+- Python 3.12, which uv installs if it is missing
+- For a Bloomberg pull, `xbbg` 0.7.7 and Bloomberg's `blpapi`: run `uv run --extra bloomberg doit`
 - xbbg 0.7.7. The code reads the column layout of that version; later versions return another type of table. It also needs Bloomberg's `blpapi` package, which is installed from Bloomberg and not from PyPI.
 
 ## Setup
 
 1. Ensure Bloomberg Terminal is running
-2. Install dependencies: `pip install -r requirements.txt`
-3. Run pipeline: `doit`
+2. Install [uv](https://docs.astral.sh/uv/getting-started/installation/). On the first run it installs Python and every
+   package, at the versions in `uv.lock`
+3. Run pipeline: `uv run doit`
 
 `doit` asks whether the terminal is open. Type `y` to pull, press Enter to use the data on disk, or type `n` or `quit` to exit. To skip the question, set `BLOOMBERG_TERMINAL_OPEN=1` (pull) or `SKIP_BLOOMBERG=1` (use the data on disk) in the shell. A `.env` file does not work for these two.
 
 After a successful pull, `doit` treats the raw files as up to date and does not pull again. To refresh them, run `doit forget pull` and then `doit`.
 
-The tests use synthetic prices and need no Bloomberg data: `pytest`.
+The tests use synthetic prices and need no Bloomberg data: `uv run pytest`.
 
 ## Relation to the papers
 
